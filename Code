@@ -1,0 +1,137 @@
+# ---------------------------
+# NFL Quarterback Analysis
+# ---------------------------
+
+# Imports
+import os
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from scipy.stats import f_oneway
+
+# ---------------------------
+# Load Data Functions
+# ---------------------------
+
+# Load basic stats
+basic_stats = pd.read_csv(
+    'https://raw.githubusercontent.com/lcnature/PSY292_2024Fall/refs/heads/main/final_project/datasets/NFL/Basic_Stats.csv'
+)
+for col in basic_stats.columns:
+    print(col)
+
+
+# Function to load career stats
+def load_career_stats(stats_name):
+    career_stats = pd.read_csv(
+        'https://raw.githubusercontent.com/lcnature/PSY292_2024Fall/refs/heads/main/final_project/datasets/NFL/Career_Stats_'
+        + stats_name + '.csv'
+    )
+    return career_stats
+
+
+# Example: Load defensive stats
+career_stats_Defensive = load_career_stats('Defensive')
+for col in career_stats_Defensive.columns:
+    print(col)
+
+
+# Function to load game logs
+def load_game_log(stats_name):
+    game_log = pd.read_csv(
+        'https://raw.githubusercontent.com/lcnature/PSY292_2024Fall/refs/heads/main/final_project/datasets/NFL/Game_Logs_'
+        + stats_name + '.csv'
+    )
+    return game_log
+
+
+# Example: Load quarterback game logs
+game_log_Quarterback = load_game_log('Quarterback')
+for col in game_log_Quarterback.columns:
+    print(col)
+
+# ---------------------------
+# Description
+# ---------------------------
+print(
+    "The scatter plot visualizes the NFL passing yards of quarterbacks based on the college they attended, "
+    "specifically focusing on the top 25 teams in the AP Poll of 2024. "
+    "\nEach point represents an individual quarterback, with the x-axis indicating the college attended "
+    "and the y-axis representing their passing yards in the NFL. "
+    "\nThis graph highlights how quarterbacks from different colleges "
+    "perform in the professional league, providing insights into the relationship between college attendance and NFL passing yards."
+)
+
+# ---------------------------
+# Analysis
+# ---------------------------
+
+# Reload datasets (for QB passing analysis)
+basic_stats = pd.read_csv(
+    'https://raw.githubusercontent.com/lcnature/PSY292_2024Fall/refs/heads/main/final_project/datasets/NFL/Basic_Stats.csv'
+)
+career_stats_QB = load_career_stats('Passing')
+
+# Merge on Player Id
+merged_data = pd.merge(basic_stats, career_stats_QB, on='Player Id')
+
+# Clean missing values
+merged_data_clean = merged_data.dropna(subset=['College', 'Passing Yards', 'TD Passes'])
+
+# Convert Passing Yards to numeric
+merged_data_clean['Passing Yards'] = pd.to_numeric(
+    merged_data_clean['Passing Yards'], errors='coerce'
+)
+
+# Drop rows with NaN in Passing Yards
+merged_data_clean = merged_data_clean.dropna(subset=['Passing Yards'])
+
+# Strip whitespace in College column
+merged_data_clean.loc[:, 'College'] = merged_data_clean['College'].str.strip()
+
+# ---------------------------
+# Top 25 AP Poll Colleges (2024)
+# ---------------------------
+top_25_teams = [
+    'Oregon', 'Georgia', 'Notre Dame', 'Texas', 'Penn State', 'Ohio State',
+    'Tennessee', 'Boise St.', 'Indiana', 'Arizona St.', 'Alabama', 'SMU',
+    'Clemson', 'South Carolina', 'Miami (Fla.)', 'Ole Miss', 'BYU',
+    'Iowa St.', 'Army', 'Colorado', 'Illinois', 'Syracuse', 'Missouri',
+    'UNLV', 'Memphis'
+]
+
+# Filter dataset for top 25 colleges
+merged_data_clean_limited = merged_data_clean[
+    merged_data_clean['College'].isin(top_25_teams)
+]
+
+# ---------------------------
+# Visualization
+# ---------------------------
+plt.figure(figsize=(12, 6))
+plt.scatter(
+    merged_data_clean_limited['College'],
+    merged_data_clean_limited['Passing Yards'],
+    alpha=0.6,
+    color='green'
+)
+plt.title('NFL Passing Yards by College Attended (Top 25 Colleges in 2024 AP Poll)')
+plt.xlabel('College')
+plt.ylabel('NFL Passing Yards')
+plt.xticks(rotation=90)
+plt.tight_layout()
+plt.show()
+
+# ---------------------------
+# Statistical Test (ANOVA)
+# ---------------------------
+if len(college_groups) > 1:
+    f_statistic, p_value = stats.f_oneway(*college_groups)
+    print(f'ANOVA F-statistic: {f_statistic}, p-value: {p_value}')
+
+    if p_value < 0.05:
+        print("There is a statistically significant difference in passing yards based on college attended.")
+    else:
+        print("There is no statistically significant difference in passing yards based on college attended.")
+else:
+    print("Not enough data to perform ANOVA.")
